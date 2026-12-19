@@ -102,6 +102,7 @@ public class WandOfLightning extends EnergyWand{
             } else {
                 lightning.moveTo(Vec3.atCenterOf(blockPos).add(0, 0, 0));
             }
+            lightning.setVisualOnly(true);
             if (player instanceof ServerPlayer serverPlayer) {
                 lightning.setCause(serverPlayer);
             }
@@ -138,6 +139,7 @@ public class WandOfLightning extends EnergyWand{
                 } else {
                     lightning.moveTo(Vec3.atCenterOf(blockPos).add(0, 0.5, 0));
                 }
+                lightning.setVisualOnly(true);
                 if (player instanceof ServerPlayer serverPlayer) {
                     lightning.setCause(serverPlayer);
                 }
@@ -171,5 +173,4 @@ public class WandOfLightning extends EnergyWand{
         // Return the upmost collidable block above the starting point.
         return null;
     }
-
 }
