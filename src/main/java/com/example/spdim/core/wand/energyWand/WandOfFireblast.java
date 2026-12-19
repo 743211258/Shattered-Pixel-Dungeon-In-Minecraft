@@ -6,7 +6,7 @@ import java.util.Set;
 
 import com.example.spdim.core.mechanic.Invincible;
 import com.example.spdim.core.mechanic.CooldownSystem;
-import com.example.spdim.core.network.MagicParticlePacket;
+import com.example.spdim.core.network.ConeAreaRenderTaskPacket;
 import com.example.spdim.core.network.MyModNetwork;
 import com.example.spdim.core.wand.EnergyWand;
 import com.example.spdim.core.Macro;
@@ -96,17 +96,16 @@ public class WandOfFireblast extends EnergyWand {
 					return (verticalLengthFromEntityToProjectionSqr <= radiusAtSamePlane * radiusAtSamePlane);
 				}
 		);
-
 		MyModNetwork.CHANNEL.send(
 			PacketDistributor.ALL.noArg(),
-			new MagicParticlePacket(
+			new ConeAreaRenderTaskPacket(
 				origin,
 				forward,
 				new float[][] {
-					{0.7216F, 0.1961F, 0.0706F}, // #B83212
-					{0.9020F, 0.3255F, 0.1176F}, // #E6531E
-					{0.9882F, 0.4706F, 0.0706F}, // #FC7812
-					{1.0000F, 0.7882F, 0.2902F}  // #FFC94A
+					{0.7216F, 0.1961F, 0.0706F},
+					{0.9020F, 0.3255F, 0.1176F},
+					{0.9882F, 0.4706F, 0.0706F},
+					{1.0000F, 0.7882F, 0.2902F}
 				},
 				new float[] {
 					0.10F,

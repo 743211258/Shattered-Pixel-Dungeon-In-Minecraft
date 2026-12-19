@@ -7,6 +7,7 @@ import com.example.spdim.core.data_structure.IntVec2;
 import com.example.spdim.core.Macro;
 import com.example.spdim.core.mechanic.Rooted;
 import com.example.spdim.core.mechanic.CooldownSystem;
+import com.example.spdim.core.mechanic.RenderSystem;
 import com.example.spdim.core.mechanic.Freeze;
 import com.example.spdim.core.mechanic.Taunt;
 import com.example.spdim.core.wand.EnergyWand;
@@ -195,6 +196,7 @@ public class ClientEvents {
         if (player == null) {
             return;
         }
+        RenderSystem.tick();
         updateHotBarRenderCache(player);
 
         if (mc.screen instanceof AbstractContainerScreen<?> screen) {

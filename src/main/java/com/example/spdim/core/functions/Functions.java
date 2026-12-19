@@ -8,6 +8,9 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
 import com.example.spdim.core.Macro;
+import com.example.spdim.core.data_structure.MagicParticleData;
+import com.example.spdim.core.data_structure.context.BlastWaveContext;
+import com.example.spdim.core.data_structure.context.ConeContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +48,69 @@ public class Functions {
 				));
 			}
 		}
+	}
+
+	public static MagicParticleData blastWave(Object context) {
+		BlastWaveContext data = (BlastWaveContext) context;
+
+		List<Vec3> pos_list = new ArrayList<>();
+		List<Vec3> velocity_list = new ArrayList<>();
+
+		// SPD emits particles every 0.01 seconds.
+		// At 20 game ticks per second, this is 30 particles per tick.
+		final int PARTICLES_PER_TICK = 100;
+
+		// Convert SPD's 20 pixels/second into Minecraft blocks/tick.
+		// SPD tile size = 16 pixels; Minecraft tick rate = 20 ticks/second.
+		final double PARTICLE_SPEED = 20.0 / 16.0 / 20.0;
+
+		for (int i = 0; i < PARTICLES_PER_TICK; i++) {
+			Vec3 particleVelocity = new Vec3(
+				(RANDOM.nextDouble() * 2.0 - 1.0) * PARTICLE_SPEED,
+				(RANDOM.nextDouble() * 2.0 - 1.0) * PARTICLE_SPEED,
+				(RANDOM.nextDouble() * 2.0 - 1.0) * PARTICLE_SPEED
+			);
+
+			pos_list.add(data.origin);
+			velocity_list.add(particleVelocity);
+		}
+
+		List<float[]> color_list = generateRandomColors(
+			pos_list.size(),
+			data.colors,
+			data.weights
+		);
+
+		return new MagicParticleData(
+			pos_list,
+			velocity_list,
+			color_list
+		);
+	}
+
+	public static MagicParticleData cone(Object context) {
+		ConeContext data = (ConeContext) context;
+
+		List<Vec3> pos_list = generateConePositions(
+			data.origin,
+			data.forward
+		);
+
+		List<Vec3> velocity_list = new ArrayList<>(
+			java.util.Collections.nCopies(pos_list.size(), Vec3.ZERO)
+		);
+
+		List<float[]> color_list = generateRandomColors(
+			pos_list.size(),
+			data.colors,
+			data.weights
+		);
+
+		return new MagicParticleData(
+			pos_list,
+			velocity_list,
+			color_list
+		);
 	}
 
 	public static List<Vec3> generateConePositions(Vec3 origin, Vec3 forward) {

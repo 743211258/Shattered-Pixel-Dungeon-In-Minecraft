@@ -1,22 +1,24 @@
 package com.example.spdim.core.network;
 
-import com.example.spdim.core.renderer.MagicParticleRenderer;
-import com.example.spdim.core.functions.Functions;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
-import java.util.List;
+import com.example.spdim.core.data_structure.context.BlastWaveContext;
+import com.example.spdim.core.Macro;
+import com.example.spdim.core.mechanic.RenderSystem;
+import com.example.spdim.core.data_structure.RenderTask;
 
-public class MagicParticlePacket {
+import java.util.function.Supplier;
+
+public class BlastWaveProjectileRenderTaskPacket {
 
 	private final Vec3 origin;
 	private final Vec3 forward;
 	private final float[][] colors;
 	private final float[] weights;
 
-	public MagicParticlePacket(
+	public BlastWaveProjectileRenderTaskPacket(
 			Vec3 origin,
 			Vec3 forward,
 			float[][] colors,
@@ -28,7 +30,7 @@ public class MagicParticlePacket {
 		this.weights = weights;
 	}
 
-	public static void encode(MagicParticlePacket msg, FriendlyByteBuf buf) {
+	public static void encode(BlastWaveProjectileRenderTaskPacket msg, FriendlyByteBuf buf) {
 		buf.writeDouble(msg.origin.x);
 		buf.writeDouble(msg.origin.y);
 		buf.writeDouble(msg.origin.z);
@@ -47,17 +49,17 @@ public class MagicParticlePacket {
 		}
 	}
 
-	public static MagicParticlePacket decode(FriendlyByteBuf buf) {
+	public static BlastWaveProjectileRenderTaskPacket decode(FriendlyByteBuf buf) {
 		Vec3 origin = new Vec3(
-				buf.readDouble(),
-				buf.readDouble(),
-				buf.readDouble()
+			buf.readDouble(),
+			buf.readDouble(),
+			buf.readDouble()
 		);
 
 		Vec3 forward = new Vec3(
-				buf.readDouble(),
-				buf.readDouble(),
-				buf.readDouble()
+			buf.readDouble(),
+			buf.readDouble(),
+			buf.readDouble()
 		);
 
 		int colorCount = buf.readVarInt();
@@ -72,23 +74,27 @@ public class MagicParticlePacket {
 			weights[i] = buf.readFloat();
 		}
 
-		return new MagicParticlePacket(origin, forward, colors, weights);
+		return new BlastWaveProjectileRenderTaskPacket(origin, forward, colors, weights);
 	}
 
 	public static void handle(
-			MagicParticlePacket msg,
+			BlastWaveProjectileRenderTaskPacket msg,
 			Supplier<NetworkEvent.Context> ctx
 	) {
 		ctx.get().enqueueWork(() -> {
-			List<Vec3> pos_list = Functions.generateConePositions(msg.origin, msg.forward);
-
-			List<float[]> color_list = Functions.generateRandomColors(
-				pos_list.size(),
+			BlastWaveContext context = new BlastWaveContext(
+				msg.origin,
+				msg.forward,
 				msg.colors,
 				msg.weights
 			);
 
-			MagicParticleRenderer.render(pos_list, color_list);
+			RenderTask task = new RenderTask(
+				context,
+				Macro.RENDER_TYPE.BLAST_WAVE
+			);
+
+			RenderSystem.add(task);
 		});
 
 		ctx.get().setPacketHandled(true);

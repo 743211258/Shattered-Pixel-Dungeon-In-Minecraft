@@ -121,6 +121,10 @@ repositories {
     // flatDir {
     //     dir 'libs'
     // }
+    maven {
+        name = "Illusive Soulworks maven"
+        url = "https://maven.theillusivec4.top/"
+    }
 }
 
 dependencies {
@@ -144,7 +148,25 @@ dependencies {
 
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
-    // http://www.gradle.org/docs/current/userguide/dependency_management.html
+    // http://www.gradle.org/docs/current/userguide/dependency_management.htmli
+    // Curios: compile against API only
+    compileOnly fg.deobf(
+        "top.theillusivec4.curios:curios-forge:${curios_version}:api"
+    )
+
+    // Full Curios for development runtime
+    runtimeOnly fg.deobf(
+        "top.theillusivec4.curios:curios-forge:${curios_version}"
+    )
+
+    // Bundle full Curios into our mod
+    jarJar(
+        group: 'top.theillusivec4.curios',
+        name: 'curios-forge',
+        version: '[5.14.1,5.15)'
+    ) {
+        jarJar.pin(it, curios_version)
+    }
     annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
 
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.3.6"))

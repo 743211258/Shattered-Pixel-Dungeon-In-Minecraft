@@ -1,10 +1,30 @@
 package com.example.spdim.core;
 
+import com.example.spdim.core.data_structure.MagicParticleData;
+import com.example.spdim.core.functions.Functions;
+
 public class Macro {
+
 	public enum STATE {
 		IDLE,
 		USING,
 		COOLDOWN
+	}
+
+	@FunctionalInterface
+	public interface RenderFunction {
+		MagicParticleData execute(Object context);
+	}
+
+	public enum RENDER_TYPE {
+		BLAST_WAVE(Functions::blastWave),
+		CONE(Functions::cone);
+
+		public final RenderFunction function;
+
+		RENDER_TYPE(RenderFunction function) {
+			this.function = function;
+		}
 	}
 
 	public static final float BLAST_WAVE_DAMAGE_MULTIPLIER = 0.5F;

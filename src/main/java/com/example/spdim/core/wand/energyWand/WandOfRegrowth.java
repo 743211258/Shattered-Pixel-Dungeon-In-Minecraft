@@ -11,7 +11,7 @@ import com.example.spdim.core.Macro;
 import com.example.spdim.core.MapSavedData;
 import com.example.spdim.core.wand.EnergyWand;
 import com.example.spdim.core.network.MyModNetwork;
-import com.example.spdim.core.network.MagicParticlePacket;
+import com.example.spdim.core.network.ConeAreaRenderTaskPacket;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -154,7 +154,7 @@ public class WandOfRegrowth extends EnergyWand {
 		blocksData.setDirty();
 		MyModNetwork.CHANNEL.send(
 			PacketDistributor.ALL.noArg(),
-			new MagicParticlePacket(
+			new ConeAreaRenderTaskPacket(
 				origin,
 				forward,
 				new float[][] {

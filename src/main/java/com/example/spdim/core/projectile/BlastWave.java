@@ -6,6 +6,8 @@ import com.example.spdim.core.mechanic.Invincible;
 import com.example.spdim.core.Macro;
 import com.example.spdim.core.network.MyModNetwork;
 import com.example.spdim.core.network.BlastWaveSyncPacket;
+import com.example.spdim.core.network.BlastWaveProjectileRenderTaskPacket;
+import com.example.spdim.SPDIM;
 
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.level.ClipContext;
 
@@ -36,352 +39,368 @@ import net.minecraftforge.network.PacketDistributor;
 
 public class BlastWave extends ThrowableProjectile implements ItemSupplier{
 
-    private double explodeRadius;
-    private static final EntityDataAccessor<Float> EXPLODE_RADIUS = SynchedEntityData.defineId(BlastWave.class, EntityDataSerializers.FLOAT);
+	private double explodeRadius;
+	private static final EntityDataAccessor<Float> EXPLODE_RADIUS = SynchedEntityData.defineId(BlastWave.class, EntityDataSerializers.FLOAT);
 
-    public BlastWave(EntityType<? extends ThrowableProjectile> type, Level level) {
-        super(type, level);
-    }
+	public BlastWave(EntityType<? extends ThrowableProjectile> type, Level level) {
+		super(type, level);
+	}
 
-    @Override
-    protected float getGravity() {
-        // Not effected by gravity.
-        return 0.0f;
-    }
+	@Override
+	protected float getGravity() {
+		// Not effected by gravity.
+		return 0.0f;
+	}
 
-    public void sendShockwaveParticles() {
-        if (this.level().isClientSide) {
-            return;
-        }
-        if (!(this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
-            return;
-        }
+	public void sendShockwaveParticles() {
+		if (this.level().isClientSide) {
+			return;
+		}
+		if (!(this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+			return;
+		}
 
-        Vec3 center = this.position();
-        double r = this.explodeRadius;
-        // Number of points scales with radius.
-        int points = (int) (72 * r);
+		Vec3 center = this.position();
+		double r = this.explodeRadius;
+		// Number of points scales with radius.
+		int points = (int) (72 * r);
 
-        // Fibonacci sphere
-        for (int i = 0; i < points; i++) {
-            double phi = Math.acos(1 - 2 * (i + 0.5) / points);
-            double theta = Math.PI * (1 + Math.sqrt(5)) * i;
+		// Fibonacci sphere
+		for (int i = 0; i < points; i++) {
+			double phi = Math.acos(1 - 2 * (i + 0.5) / points);
+			double theta = Math.PI * (1 + Math.sqrt(5)) * i;
 
-            double x = Math.sin(phi) * Math.cos(theta);
-            double y = Math.cos(phi);
-            double z = Math.sin(phi) * Math.sin(theta);
+			double x = Math.sin(phi) * Math.cos(theta);
+			double y = Math.cos(phi);
+			double z = Math.sin(phi) * Math.sin(theta);
 
-            serverLevel.sendParticles(
-                    net.minecraft.core.particles.ParticleTypes.FIREWORK,
-                    center.x + x * r,
-                    center.y + y * r,
-                    center.z + z * r,
-                    1,
-                    0, 0, 0,
-                    0
-            );
-        }
-    }
+			serverLevel.sendParticles(
+					net.minecraft.core.particles.ParticleTypes.FIREWORK,
+					center.x + x * r,
+					center.y + y * r,
+					center.z + z * r,
+					1,
+					0, 0, 0,
+					0
+			);
+		}
+	}
 
-    @Override
-    protected void defineSynchedData() {
-        this.entityData.define(EXPLODE_RADIUS, (float) explodeRadius);
-    }
+	@Override
+	protected void defineSynchedData() {
+		this.entityData.define(EXPLODE_RADIUS, (float) explodeRadius);
+	}
 
-    public double getExplodeRadius() {
-        return explodeRadius;
-    }
-
-
-    public void setExplodeRadius(double radius) {
-        this.explodeRadius = radius;
-    }
+	public double getExplodeRadius() {
+		return explodeRadius;
+	}
 
 
-/*    @Override
-    public void tick() {
-        super.tick();
+	public void setExplodeRadius(double radius) {
+		this.explodeRadius = radius;
+	}
 
-        // Maximum distance is 100 blocks
-        if (this.tickCount > 100) {
-            explode(this.position());
-        }
 
-        // Explode when it touches liquid
-        if (this.isInWaterOrBubble() || this.isInLava()) {
-            explode(this.position());
-        }
+/*	@Override
+	public void tick() {
+		super.tick();
 
-        // Projectile collision detection
-        AABB area = this.getBoundingBox().inflate(0.5);
+		// Maximum distance is 100 blocks
+		if (this.tickCount > 100) {
+			explode(this.position());
+		}
 
-        List<Projectile> projectiles = this.level().getEntitiesOfClass(Projectile.class, area,
-                p -> p != this);
-        if (!projectiles.isEmpty()) {
-            for (Projectile proj : projectiles) {
-                if (proj instanceof BlastWave wave) {
-                    System.out.println("projectile hit an entity");
-                    explode(wave.position());
-                }
+		// Explode when it touches liquid
+		if (this.isInWaterOrBubble() || this.isInLava()) {
+			explode(this.position());
+		}
 
-                // Remove all projectile involved.
-                proj.discard();
-            }
-            explode(this.position());
-        }
-    }*/
+		// Projectile collision detection
+		AABB area = this.getBoundingBox().inflate(0.5);
 
-    @Override
-    public void tick() {
-        super.tick();
+		List<Projectile> projectiles = this.level().getEntitiesOfClass(Projectile.class, area,
+				p -> p != this);
+		if (!projectiles.isEmpty()) {
+			for (Projectile proj : projectiles) {
+				if (proj instanceof BlastWave wave) {
+					System.out.println("projectile hit an entity");
+					explode(wave.position());
+				}
 
-        // Maximum distance is 100 blocks
-        if (this.tickCount > 100) {
-            explode(this.position());
-            return;
-        }
+				// Remove all projectile involved.
+					proj.discard();
+				}
+				explode(this.position());
+			}
+		}*/
 
-        // Explode when it touches liquid
-        if (this.isInWaterOrBubble() || this.isInLava()) {
-            explode(this.position());
-            return;
-        }
+		@Override
+		public void tick() {
+			super.tick();
 
-        // Projectile collision detection
-        if (!(this.level() instanceof ServerLevel serverLevel)) {
-            return;
-        }
+		if (!this.level().isClientSide) {
+			Vec3 forward = this.getDeltaMovement().normalize();
+			MyModNetwork.CHANNEL.send(
+				PacketDistributor.ALL.noArg(),
+				new BlastWaveProjectileRenderTaskPacket(
+					this.position(),
+					forward,
+					new float[][] {
+						{0.1F, 0.9F, 1.0F},
+						{0.15F, 0.3F, 1.0F},
+						{0.65F, 0.1F, 1.0F}
+					},
+					new float[] {0.35F, 0.40F, 0.25F}
+				)
+			);
+		}
+		// Maximum distance is 100 blocks
+		if (this.tickCount > 100) {
+			explode(this.position());
+			return;
+		}
 
-        AABB startBox = this.getBoundingBox();
-        Vec3 startPos = this.position();
-        Vec3 movement = this.getDeltaMovement();
+		// Explode when it touches liquid
+		if (this.isInWaterOrBubble() || this.isInLava()) {
+			explode(this.position());
+			return;
+		}
 
-        List<Entity> entities = new java.util.ArrayList<>();
+		// Projectile collision detection
+		if (!(this.level() instanceof ServerLevel serverLevel)) {
+			return;
+		}
 
-        for (Entity entity : serverLevel.getAllEntities()) {
-        if (entity != this && ((entity instanceof LivingEntity && this.canHitEntity(entity)) || entity instanceof Projectile)) {
-                entities.add(entity);
-            }
-        }
+		AABB startBox = this.getBoundingBox();
+		Vec3 startPos = this.position();
+		Vec3 movement = this.getDeltaMovement();
 
-        System.out.println(entities.size());
+		List<Entity> entities = new java.util.ArrayList<>();
 
-        for (Entity entity : entities) {
-    if (entity instanceof Projectile) {
-        System.out.println(
-            "PROJECTILE FOUND: "
-            + entity.getClass().getName()
-            + " ID=" + entity.getId()
-            + " Alive=" + entity.isAlive()
-            + " CanBeHit=" + entity.canBeHitByProjectile()
-        );
-    }
-            AABB targetBox = entity.getBoundingBox();
-            Vec3 targetMovement = entity.getDeltaMovement();
+		for (Entity entity : serverLevel.getAllEntities()) {
+		if (entity != this && ((entity instanceof LivingEntity && this.canHitEntity(entity)) || entity instanceof Projectile)) {
+				entities.add(entity);
+			}
+		}
 
-            double time = getCollisionTime(
-                    startBox,
-                    movement,
-                    targetBox,
-                    targetMovement
-            );
+		System.out.println(entities.size());
 
-            if (time == -1) {
-                continue;
-            }
+		for (Entity entity : entities) {
+	if (entity instanceof Projectile) {
+		System.out.println(
+			"PROJECTILE FOUND: "
+			+ entity.getClass().getName()
+			+ " ID=" + entity.getId()
+			+ " Alive=" + entity.isAlive()
+			+ " CanBeHit=" + entity.canBeHitByProjectile()
+		);
+	}
+			AABB targetBox = entity.getBoundingBox();
+			Vec3 targetMovement = entity.getDeltaMovement();
 
-            // Calculate both AABBs at collision time
-            AABB projectileHitBox = startBox.move(movement.scale(time));
-            AABB entityHitBox = targetBox.move(targetMovement.scale(time));
+			double time = getCollisionTime(
+					startBox,
+					movement,
+					targetBox,
+					targetMovement
+			);
 
-            // Calculate both centers
-            Vec3 projectileCenter = projectileHitBox.getCenter();
-            Vec3 entityCenter = entityHitBox.getCenter();
+			if (time == -1) {
+				continue;
+			}
 
-            // Move the blast wave to the entity center
-            this.setPos(entityCenter.x, entityCenter.y, entityCenter.z);
+			// Calculate both AABBs at collision time
+			AABB projectileHitBox = startBox.move(movement.scale(time));
+			AABB entityHitBox = targetBox.move(targetMovement.scale(time));
 
-            if (entity instanceof Projectile) {
-                System.out.println("Projectile collided");
-                entity.discard();
-            } else {
-                // Move the entity to its collision center
-                entity.setPos(entityCenter.x, entityCenter.y, entityCenter.z);
-            }
+			// Calculate both centers
+			Vec3 projectileCenter = projectileHitBox.getCenter();
+			Vec3 entityCenter = entityHitBox.getCenter();
 
-            // Explode at the projectile's collision center
-            explode(projectileCenter);
-            return;
-        }
-    }
+			// Move the blast wave to the entity center
+			this.setPos(entityCenter.x, entityCenter.y, entityCenter.z);
 
-    @Override
-    protected void onHit(HitResult result) {
-        super.onHit(result);
-    }
+			if (entity instanceof Projectile) {
+				System.out.println("Projectile collided");
+				entity.discard();
+			} else {
+				// Move the entity to its collision center
+				entity.setPos(entityCenter.x, entityCenter.y, entityCenter.z);
+			}
 
-    @Override
-    protected void onHitBlock(BlockHitResult result) {
-        if (!this.level().isClientSide) {
-            explode(result.getLocation());
-        }
-    }
+			// Explode at the projectile's collision center
+			explode(projectileCenter);
+			return;
+		}
+	}
 
-    @Override
-    protected void onHitEntity(EntityHitResult result) {
-    }
-    
-    public void explode(Vec3 pos) {
+	@Override
+	protected void onHit(HitResult result) {
+		super.onHit(result);
+	}
+
+	@Override
+	protected void onHitBlock(BlockHitResult result) {
+		if (!this.level().isClientSide) {
+			explode(result.getLocation());
+		}
+	}
+
+	@Override
+	protected void onHitEntity(EntityHitResult result) {
+	}
+	
+	public void explode(Vec3 pos) {
 System.out.printf(
-    "[EXPLODE] waveId=%d tick=%d pos=%s%n",
-    this.getId(),
-    this.tickCount,
-    pos
+	"[EXPLODE] waveId=%d tick=%d pos=%s%n",
+	this.getId(),
+	this.tickCount,
+	pos
 );
-        if (this.level().isClientSide) {
-            return;
-        }
+		if (this.level().isClientSide) {
+			return;
+		}
 
-        AABB box = this.getBoundingBox().inflate(explodeRadius);
-        // Get a list of all targetable entities within the exploding radius.
-        List<Entity> candidates = this.level().getEntitiesOfClass(
-                Entity.class,
-                box,
-                e -> e instanceof LivingEntity living && !Invincible.isInvincible(living)
-        );
+		AABB box = this.getBoundingBox().inflate(explodeRadius);
+		// Get a list of all targetable entities within the exploding radius.
+		List<Entity> candidates = this.level().getEntitiesOfClass(
+				Entity.class,
+				box,
+				e -> e instanceof LivingEntity living && !Invincible.isInvincible(living)
+		);
 
-        for (Entity entity : candidates) {
-            // Ignore the blast wave itself
-            if (entity == this) {
-                continue;
-            }
+		for (Entity entity : candidates) {
+			// Ignore the blast wave itself
+			if (entity == this) {
+				continue;
+			}
 
-            double magnitude = 0.0F;
-            if (entity instanceof LivingEntity livingEntity) {
-                magnitude = livingEntity.getAttributeValue(Attributes.ARMOR);
-            }
-            Vec3 direction = entity.position().subtract(pos);
-            double radius = direction.length();
-            if (radius > explodeRadius) {
-                continue;
-            }
-            if (radius < 0.0001) {
-                direction = new Vec3(0, 1, 0);
-                radius = 0.0001;
-            }
-            double factor = Math.max(0, 1.0 - ((radius / explodeRadius) * (radius / explodeRadius)));
-            Vec3 pushForce = direction.normalize().scale((float) ((10.0D - Macro.BLAST_WAVE_KNOCKBACK_MULTIPLIER * magnitude) * factor));
-            DamageSource source = entity.level().damageSources().explosion(this, getOwner());
-            entity.hurt(source, (float) ((2.0D + magnitude * Macro.BLAST_WAVE_DAMAGE_MULTIPLIER) * factor));
-            if (isBlockedByBlock(pos, entity)) {
-                pushForce = pushForce.scale(0.2);
-            }
-            if (entity instanceof ServerPlayer sp) {
-                if (isBlockedByShield(this, sp)) {
-                    pushForce = pushForce.scale(0.33);
-                }
-                sp.push(pushForce.x, pushForce.y, pushForce.z);
-                MyModNetwork.CHANNEL.send(
-                    PacketDistributor.PLAYER.with(() -> sp),
-                    new BlastWaveSyncPacket(sp.getDeltaMovement())
-                );
-            } else {
-                entity.setDeltaMovement(entity.getDeltaMovement().add(pushForce));
-            }
-        System.out.printf(
-    "[TARGET] waveId=%d targetId=%d speed=%s%n",
-    this.getId(),
-    entity.getId(),
-    entity.getDeltaMovement()
+			double magnitude = 0.0F;
+			if (entity instanceof LivingEntity livingEntity) {
+				magnitude = livingEntity.getAttributeValue(Attributes.ARMOR);
+			}
+			Vec3 direction = entity.position().subtract(pos);
+			double radius = direction.length();
+			if (radius > explodeRadius) {
+				continue;
+			}
+			if (radius < 0.0001) {
+				direction = new Vec3(0, 1, 0);
+				radius = 0.0001;
+			}
+			double factor = Math.max(0, 1.0 - ((radius / explodeRadius) * (radius / explodeRadius)));
+			Vec3 pushForce = direction.normalize().scale((float) ((10.0D - Macro.BLAST_WAVE_KNOCKBACK_MULTIPLIER * magnitude) * factor));
+			DamageSource source = entity.level().damageSources().explosion(this, getOwner());
+			entity.hurt(source, (float) ((2.0D + magnitude * Macro.BLAST_WAVE_DAMAGE_MULTIPLIER) * factor));
+			if (isBlockedByBlock(pos, entity)) {
+				pushForce = pushForce.scale(0.2);
+			}
+			if (entity instanceof ServerPlayer sp) {
+				if (isBlockedByShield(this, sp)) {
+					pushForce = pushForce.scale(0.33);
+				}
+				sp.push(pushForce.x, pushForce.y, pushForce.z);
+				MyModNetwork.CHANNEL.send(
+					PacketDistributor.PLAYER.with(() -> sp),
+					new BlastWaveSyncPacket(sp.getDeltaMovement())
+				);
+			} else {
+				entity.setDeltaMovement(entity.getDeltaMovement().add(pushForce));
+			}
+		System.out.printf(
+	"[TARGET] waveId=%d targetId=%d speed=%s%n",
+	this.getId(),
+	entity.getId(),
+	entity.getDeltaMovement()
 );
-        }
-        sendShockwaveParticles();
-        this.discard();
-    }
-    @Override
-    public ItemStack getItem() {
-        return new ItemStack(SPDIM.BLAST_WAVE_ITEM.get());
-    }
+		}
+		sendShockwaveParticles();
+		this.discard();
+	}
+	@Override
+	public ItemStack getItem() {
+		return new ItemStack(SPDIM.BLAST_WAVE_ITEM.get());
+	}
 
-    private boolean isBlockedByBlock(Vec3 from, Entity entity) {
-        Level level = entity.level();
+	private boolean isBlockedByBlock(Vec3 from, Entity entity) {
+		Level level = entity.level();
 
-        Vec3 to = entity.getBoundingBox().getCenter();
+		Vec3 to = entity.getBoundingBox().getCenter();
 
-        BlockHitResult hit = level.clip(new ClipContext(
-                from,
-                to,
-                ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE,
-                entity
-        ));
+		BlockHitResult hit = level.clip(new ClipContext(
+				from,
+				to,
+				ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE,
+				entity
+		));
 
-        return hit.getType() == HitResult.Type.BLOCK;
-    }
+		return hit.getType() == HitResult.Type.BLOCK;
+	}
 
-    private boolean isBlockedByShield(Entity source, Player target) {
-        ItemStack mainHand = target.getMainHandItem();
-        ItemStack offHand  = target.getOffhandItem();
-        if (!((mainHand.getItem() instanceof ShieldItem || offHand.getItem() instanceof ShieldItem) && target.isUsingItem())) {
-            return false;
-        }
+	private boolean isBlockedByShield(Entity source, Player target) {
+		ItemStack mainHand = target.getMainHandItem();
+		ItemStack offHand  = target.getOffhandItem();
+		if (!((mainHand.getItem() instanceof ShieldItem || offHand.getItem() instanceof ShieldItem) && target.isUsingItem())) {
+			return false;
+		}
 
-        // Block is effective if it is facing the blast wave.
-        Vec3 direction = source.position().subtract(target.position()).normalize();
-        Vec3 look = target.getLookAngle().normalize();
-        double dot = direction.dot(look);
-        return dot > 0.5;
-    }
-    private double getCollisionTime(
-            AABB a,
-            Vec3 velocityA,
-            AABB b,
-            Vec3 velocityB
-    ) {
-        Vec3 d = velocityA.subtract(velocityB);
+		// Block is effective if it is facing the blast wave.
+		Vec3 direction = source.position().subtract(target.position()).normalize();
+		Vec3 look = target.getLookAngle().normalize();
+		double dot = direction.dot(look);
+		return dot > 0.5;
+	}
+	private double getCollisionTime(
+			AABB a,
+			Vec3 velocityA,
+			AABB b,
+			Vec3 velocityB
+	) {
+		Vec3 d = velocityA.subtract(velocityB);
 
-        double[] min = {
-            b.minX - a.maxX,
-            b.minY - a.maxY,
-            b.minZ - a.maxZ
-        };
+		double[] min = {
+			b.minX - a.maxX,
+			b.minY - a.maxY,
+			b.minZ - a.maxZ
+		};
 
-        double[] max = {
-            b.maxX - a.minX,
-            b.maxY - a.minY,
-            b.maxZ - a.minZ
-        };
+		double[] max = {
+			b.maxX - a.minX,
+			b.maxY - a.minY,
+			b.maxZ - a.minZ
+		};
 
-        double[] movement = { d.x, d.y, d.z };
+		double[] movement = { d.x, d.y, d.z };
 
-        double tEnter = Double.NEGATIVE_INFINITY;
-        double tExit = Double.POSITIVE_INFINITY;
+		double tEnter = Double.NEGATIVE_INFINITY;
+		double tExit = Double.POSITIVE_INFINITY;
 
-        for (int i = 0; i < 3; i++) {
-            double v = movement[i];
+		for (int i = 0; i < 3; i++) {
+			double v = movement[i];
 
-            if (v == 0.0) {
-                if (min[i] > 0 || max[i] < 0) {
-                    return -1;
-                }
-                continue;
-            }
+			if (v == 0.0) {
+				if (min[i] > 0 || max[i] < 0) {
+					return -1;
+				}
+				continue;
+			}
 
-            double t1 = min[i] / v;
-            double t2 = max[i] / v;
+			double t1 = min[i] / v;
+			double t2 = max[i] / v;
 
-            tEnter = Math.max(tEnter, Math.min(t1, t2));
-            tExit = Math.min(tExit, Math.max(t1, t2));
+			tEnter = Math.max(tEnter, Math.min(t1, t2));
+			tExit = Math.min(tExit, Math.max(t1, t2));
 
-            if (tEnter > tExit) {
-                return -1;
-            }
-        }
+			if (tEnter > tExit) {
+				return -1;
+			}
+		}
 
-        if (tExit < 0 || tEnter > 1) {
-            return -1;
-        }
+		if (tExit < 0 || tEnter > 1) {
+			return -1;
+		}
 
-        return Math.max(0, tEnter);
-    }
+		return Math.max(0, tEnter);
+	}
 }
